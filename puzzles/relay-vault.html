@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Agent Z · The relay vault</title>
+<style>
+:root { color-scheme: light dark; --font-size-base:14px; --background:light-dark(#fafaf7,#121617); --foreground:light-dark(#202b2d,#e7efec); --muted-foreground:light-dark(#556368,#a8b7b6); --muted:light-dark(#dbe3de,#2a3535); --border:light-dark(#bbc9c1,#435252); --primary:light-dark(#183e35,#a9edd3); --primary-foreground:light-dark(#f4fcf8,#102a23); --input:light-dark(#ffffff,#1b2425); --destructive:light-dark(#a32924,#ffada4); --viz-series-1:light-dark(#217656,#8de0ba); --viz-series-2:light-dark(#ab680d,#ffbd59); --viz-series-3:light-dark(#7752b2,#bfa3f1); --viz-series-4:light-dark(#2367a4,#81bff1); --viz-series-5:light-dark(#16846b,#8de0ba); }
+*{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font:400 14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif} main{max-width:800px;margin:36px auto;padding:0 24px 40px} h1,h2,h3,p{margin:0} h2{font-size:26px;line-height:1.2;font-weight:500;letter-spacing:-.04em} h3{font-size:16px;font-weight:500} b{font-weight:500} .text-small{font-size:12px}.tabular-nums{font-variant-numeric:tabular-nums}.text-destructive{color:var(--destructive)}
+.viz-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.btn{font:inherit;border:1px solid var(--border);border-radius:8px;padding:8px 12px;background:var(--input);color:var(--foreground);cursor:pointer}.btn:hover{filter:brightness(.95)}.btn:disabled{opacity:.5;cursor:default}.btn-primary{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}.btn:focus-visible,.form-control:focus-visible,summary:focus-visible{outline:2px solid var(--viz-series-1);outline-offset:3px}.form-control{font:inherit;border:1px solid var(--border);border-radius:8px;background:var(--input);color:var(--foreground);padding:10px 12px;resize:vertical}.form-label{font-weight:500}.cursor-interaction{cursor:pointer}hr{border:0;border-top:1px solid var(--border);margin:0}summary{padding:6px 0}footer{margin-top:24px;font-size:12px;color:var(--muted-foreground)}
+@media(max-width:480px){main{margin:20px auto;padding:0 12px 24px}.form-control{font-size:16px}.btn{min-height:44px;min-width:44px}}
+</style></head><body><main>
+<div id="az-relay-vault">
+  <style>
+    #az-relay-vault { color: var(--foreground); display: grid; gap: calc(var(--font-size-base) * 1); }
+    #az-relay-vault .az-header { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; padding-inline-end: 90px; }
+    #az-relay-vault .az-heading { display: grid; gap: calc(var(--font-size-base) * .3); }
+    #az-relay-vault .az-eyebrow { color: var(--muted-foreground); letter-spacing: .1em; text-transform: uppercase; }
+    #az-relay-vault .az-stats { display: flex; gap: 12px 24px; flex-wrap: wrap; }
+    #az-relay-vault .az-stat { display: flex; gap: 7px; align-items: baseline; }
+    #az-relay-vault .az-stat-label { color: var(--muted-foreground); }
+    #az-relay-vault .az-board { min-width: 0; max-width: 620px; width: 100%; margin-inline: auto; }
+    #az-relay-vault .az-board svg { display: block; width: 100%; }
+    #az-relay-vault .az-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+    #az-relay-vault .az-legend span { display: inline-flex; gap: 6px; align-items: center; }
+    #az-relay-vault .az-token { display: inline-grid; place-items: center; width: 24px; height: 24px; font-weight: 500; font-family: ui-monospace, monospace; border-radius: 5px; color: var(--foreground); }
+    #az-relay-vault .az-key-a { background: color-mix(in srgb, var(--viz-series-2) 23%, transparent); }
+    #az-relay-vault .az-key-b { background: color-mix(in srgb, var(--viz-series-3) 23%, transparent); }
+    #az-relay-vault .az-gate { background: color-mix(in srgb, var(--viz-series-4) 23%, transparent); }
+    #az-relay-vault .az-core { background: color-mix(in srgb, var(--viz-series-5) 23%, transparent); }
+    #az-relay-vault .az-floor { background: var(--muted); }
+    #az-relay-vault .az-controls-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
+    #az-relay-vault .az-exchange { display: grid; gap: calc(var(--font-size-base) * .6); }
+    #az-relay-vault .az-result { min-height: 2.5em; overflow-wrap: anywhere; }
+    #az-relay-vault .az-details { display: grid; gap: 10px; padding-top: 10px; }
+    #az-relay-vault .az-rules { display: grid; gap: 7px; margin: 0; padding-inline-start: 20px; }
+    #az-relay-vault summary { color: var(--muted-foreground); }
+    #az-relay-vault textarea { box-sizing: border-box; width: 100%; }
+    #az-relay-vault .az-help { color: var(--muted-foreground); }
+    #az-relay-vault [hidden] { display: none !important; }
+  </style>
+  <div class="az-header">
+    <div class="az-heading">
+      <span class="az-eyebrow text-small">Agent Z · Puzzle lab</span>
+      <h2>The relay vault</h2>
+    </div>
+    <span class="text-small az-help">Advanced · 3 cores · 2 keys</span>
+  </div>
+  <div class="az-stats tabular-nums" aria-label="Puzzle state">
+    <div class="az-stat"><span class="az-stat-label">Moves</span><span data-az="moves">0 / 140</span></div>
+    <div class="az-stat"><span class="az-stat-label">Keys</span><span data-az="keys">—</span></div>
+    <div class="az-stat"><span class="az-stat-label">Cores</span><span data-az="cores">0 / 3</span></div>
+    <div class="az-stat"><span class="az-stat-label">Relay</span><span data-az="relay">OFF</span></div>
+  </div>
+  <div class="az-board" data-az="board"></div>
+  <div class="az-legend text-small" aria-label="Map legend">
+    <span><b class="az-token az-key-a">a/A</b>Key / door</span>
+    <span><b class="az-token az-key-b">b/B</b>Key / door</span>
+    <span><b class="az-token az-core">1–3</b>Cores</span>
+    <span><b class="az-token az-gate">T</b>Toggle relay</span>
+    <span><b class="az-token az-gate">X</b>Open when ON</span>
+    <span><b class="az-token az-gate">Y</b>Open when OFF</span>
+    <span><b class="az-token az-floor">E</b>Exit</span>
+  </div>
+  <div class="az-controls-row">
+    <div class="viz-controls" aria-label="Move player">
+      <button class="btn" type="button" data-move="U" aria-label="Move up">↑</button>
+      <button class="btn" type="button" data-move="L" aria-label="Move left">←</button>
+      <button class="btn" type="button" data-move="D" aria-label="Move down">↓</button>
+      <button class="btn" type="button" data-move="R" aria-label="Move right">→</button>
+    </div>
+    <div class="viz-controls">
+      <button class="btn" type="button" data-az="pause" disabled>Pause</button>
+      <button class="btn" type="button" data-az="reset">Reset board</button>
+    </div>
+  </div>
+  <div class="az-result" data-az="status" role="status" aria-live="polite">Collect cores 1, 2, and 3, then reach E. Start at S.</div>
+  <details>
+    <summary class="cursor-interaction">Rules & keyboard controls</summary>
+    <div class="az-details">
+      <ul class="az-rules text-small">
+        <li>Move one square at a time: up, down, left, or right. Walls block movement.</li>
+        <li>Lowercase keys a and b unlock matching uppercase doors A and B. Keys are kept.</li>
+        <li>Every entry onto either T flips the shared relay. It starts OFF. X opens when ON; Y opens when OFF.</li>
+        <li>Collect all three cores before entering E. At most 140 successful moves; blocked moves leave the state unchanged.</li>
+        <li>Click a move button to focus the board, then use arrow keys or WASD. Reset starts a new attempt.</li>
+      </ul>
+    </div>
+  </details>
+  <hr>
+  <div class="az-exchange">
+    <h3>Let Agent Z try</h3>
+    <div class="viz-controls">
+      <button class="btn" type="button" data-az="copy-prompt">Copy agent prompt</button>
+      <button class="btn" type="button" data-az="copy-feedback" disabled>Copy feedback</button>
+    </div>
+    <label class="form-label" for="az-vault-route">Agent’s route · U, D, L, R or direction words</label>
+    <textarea class="form-control" id="az-vault-route" data-az="route" rows="3" spellcheck="false" placeholder="Paste only the route, such as D D R U…" maxlength="5000"></textarea>
+    <div class="viz-controls">
+      <button class="btn btn-primary" type="button" data-az="check">Check route</button>
+      <button class="btn" type="button" data-az="replay" disabled>Replay checked route</button>
+    </div>
+    <div data-az="check-result" class="text-small az-result" role="status" aria-live="polite">Checks every move and stops at the first rule violation.</div>
+    <details data-az="transfer-details">
+      <summary class="cursor-interaction">Prompt / feedback text</summary>
+      <div class="az-details">
+        <label class="form-label" for="az-vault-transfer">Single-line text for Agent Z’s “You:” prompt</label>
+        <textarea class="form-control" id="az-vault-transfer" data-az="transfer" rows="6" readonly></textarea>
+      </div>
+    </details>
+  </div>
+  <details>
+    <summary class="cursor-interaction">Reference solution · spoiler</summary>
+    <div class="az-details">
+      <span class="text-small az-help">Exact search benchmark, not an AI attempt. Reveal only after testing your agent.</span>
+      <div class="viz-controls"><button class="btn" type="button" data-az="reference">Load verified route</button></div>
+      <div class="text-small" data-az="reference-result"></div>
+    </div>
+  </details>
+  <script>
+  (() => {
+    'use strict';
+    const root = document.getElementById('az-relay-vault');
+    const el = name => root.querySelector('[data-az="' + name + '"]');
+    const rows = [
+      '#############',
+      '#S..........#',
+      '#.#.#####B###',
+      '#.#.A.X.#..2#',
+      '#.#.#.#.#####',
+      '#.#T#.#..T#E#',
+      '#.###.#.#.#.#',
+      '#...#b#.#...#',
+      '###.###Y#####',
+      '#1..a.#....3#',
+      '#############'
+    ];
+    const LIMIT = 140;
+    const directions = {U:[0,-1], D:[0,1], L:[-1,0], R:[1,0]};
+    const aliases = {U:'U',UP:'U',D:'D',DOWN:'D',L:'L',LEFT:'L',R:'R',RIGHT:'R'};
+    const initial = () => ({x:1,y:1,keys:0,relay:0,cores:0,moves:0});
+    const won = s => rows[s.y][s.x] === 'E' && s.cores === 7;
+    const coord = s => '(' + s.x + ', ' + s.y + ')';
+    const popcount = n => n.toString(2).split('1').length - 1;
+    const keyNames = s => [s.keys & 1 ? 'a' : '', s.keys & 2 ? 'b' : ''].filter(Boolean).join(', ') || 'none';
+    const coreNames = s => [1,2,3].filter(n => s.cores & (1 << (n-1))).join(', ') || 'none';
+    const stateKey = s => [s.x,s.y,s.keys,s.relay,s.cores].join(',');
+    function step(s, direction, enforceLimit=true) {
+      if (!directions[direction]) return {ok:false,reason:'Unknown direction.'};
+      if (won(s)) return {ok:false,reason:'Extra move after the exit was reached. End the route at E.'};
+      if (enforceLimit && s.moves >= LIMIT) return {ok:false,reason:'The 140-move limit has been reached.'};
+      const [dx,dy] = directions[direction], x=s.x+dx, y=s.y+dy;
+      const tile = rows[y]?.[x];
+      const target={x,y};
+      let reason='';
+      if (!tile || tile==='#') reason='A wall blocks this move.';
+      else if (tile==='A' && !(s.keys&1)) reason='Door A needs key a.';
+      else if (tile==='B' && !(s.keys&2)) reason='Door B needs key b.';
+      else if (tile==='X' && !s.relay) reason='Gate X is closed while the relay is OFF.';
+      else if (tile==='Y' && s.relay) reason='Gate Y is closed while the relay is ON.';
+      else if (tile==='E' && s.cores!==7) reason='The exit needs all three cores.';
+      if(reason) return {ok:false,reason,target};
+      const next={...s,x,y,moves:s.moves+1};
+      let event='Moved ' + direction + ' to ' + coord(next) + '.';
+      if(tile==='a') {if(!(next.keys&1)) event='Key a collected. Door A is unlocked.'; next.keys|=1;}
+      if(tile==='b') {if(!(next.keys&2)) event='Key b collected. Door B is unlocked.'; next.keys|=2;}
+      if(tile==='T') {next.relay^=1; event='Relay switched ' + (next.relay?'ON. X is open; Y is closed.':'OFF. X is closed; Y is open.');}
+      if(/[123]/.test(tile)) {const bit=1<<(Number(tile)-1); if(!(next.cores&bit)) event='Core ' + tile + ' collected.'; next.cores|=bit;}
+      if(won(next)) event='Vault opened in ' + next.moves + ' moves. All three cores recovered.';
+      return {ok:true,state:next,event,target};
+    }
+    function parseRoute(input) {
+      if(typeof input !== 'string' || input.length>5000) throw Error('Use a route of at most 5,000 characters.');
+      let value=input.trim();
+      if(value.startsWith('```')) value=value.replace(/^```(?:json|text)?\s*/i,'').replace(/\s*```$/,'').trim();
+      if(value.startsWith('{') || value.startsWith('[')) {
+        try {value=JSON.parse(value);} catch {throw Error('The route JSON is invalid. Paste moves only or {"moves":"DDRR…"}.');}
+        if(!Array.isArray(value)) value=value.moves;
+      }
+      let tokens;
+      if(Array.isArray(value)) {
+        if(!value.every(v=>typeof v==='string')) throw Error('Every move must be a direction string.');
+        tokens=value.map(v=>v.trim().toUpperCase());
+      } else if(typeof value==='string') {
+        const compact=value.toUpperCase().replace(/[\s,]+/g,'');
+        tokens=/^[UDLR]+$/.test(compact) ? compact.split('') : value.toUpperCase().split(/[\s,]+/).filter(Boolean);
+      } else throw Error('Expected a moves string or an array of directions.');
+      if(!tokens.length) throw Error('Paste a route first.');
+      if(tokens.length>1000) throw Error('Too many moves. The puzzle allows 140 successful moves.');
+      return tokens.map(t=>{if(!aliases[t]) throw Error('Unrecognized move “'+t.slice(0,30)+'”. Use U/D/L/R or up/down/left/right.');return aliases[t];});
+    }
+    function evaluate(moves) {
+      let s=initial(); const states=[s]; let error=null;
+      for(let i=0;i<moves.length;i++) {
+        const result=step(s,moves[i]);
+        if(!result.ok) {error={index:i+1,move:moves[i],...result};break;}
+        s=result.state;states.push(s);
+      }
+      return {states,state:s,moves,error,success:!error&&won(s)};
+    }
+    function solve(start=initial()) {
+      const queue=[{s:start,previous:-1,move:''}], seen=new Set([stateKey(start)]);
+      for(let i=0;i<queue.length;i++) {
+        const node=queue[i];
+        if(won(node.s)) {const result=[];let j=i;while(queue[j].previous!==-1) {result.push(queue[j].move);j=queue[j].previous;}return result.reverse();}
+        for(const direction of Object.keys(directions)) {
+          const result=step(node.s,direction,false);
+          if(!result.ok)continue;
+          const key=stateKey(result.state);
+          if(seen.has(key))continue;
+          seen.add(key);queue.push({s:result.state,previous:i,move:direction});
+        }
+      }
+      return null;
+    }
+    const prompt = 'Solve Agent Z puzzle Relay Vault v1. Return only JSON {"moves":"UDLR..."}, with a complete route from S. Each letter is one square; U decreases row, D increases row, L decreases column, R increases column. Coordinates are zero-based, (column,row), including wall borders. Rows top to bottom: ' + JSON.stringify(rows) + '. Rules: # is wall, . is floor, S start, E exit. Lowercase a/b are permanent keys; uppercase A/B are doors that require the matching key. Both T squares toggle ONE shared relay EVERY time you enter them. Relay initially OFF. X can be entered only when ON; Y only when OFF. Digits 1,2,3 are collectible cores. Collect all three before entering E. Items collect automatically on entry; keys are not consumed; collected tiles become ordinary floor. Maximum 140 successful moves. No diagonal moves or waiting; blocked moves do not change state. Initial state: position (1,1), no keys, no cores, relay OFF. Track the state at each switch and do not claim the route is tested until the checker confirms it.';
+    let current=initial(), trail=[current], checked=null, timer=null, replayIndex=0, isPaused=false, replayActive=false;
+    let feedback='', checkedSource='Agent / user', source='Agent / user';
+    const setStatus=text=>el('status').textContent=text;
+    const escapeText = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function tileDescription(tile,s,x,y) {
+      const names={'#':'wall','.':'floor','S':'start','E':'exit','a':'key a','b':'key b','A':'door A','B':'door B','T':'relay switch','X':'gate X','Y':'gate Y','1':'core 1','2':'core 2','3':'core 3'};
+      return '('+x+','+y+') '+names[tile]+(x===s.x&&y===s.y?' — Agent Z is here':'');
+    }
+    function draw() {
+      const width=Math.max(280,el('board').clientWidth), cell=(width-28)/13, axis=24;
+      const height=axis+rows.length*cell+4;
+      const labelSize=Math.max(11,Math.min(16,cell*.38));
+      let svg='<svg role="img" aria-label="Relay Vault maze. Agent Z at '+coord(current)+'. '+popcount(current.cores)+' cores collected. Relay '+(current.relay?'on':'off')+'." viewBox="0 0 '+width+' '+height+'" xmlns="http://www.w3.org/2000/svg"><title>The relay vault</title><desc>Thirteen columns by eleven rows. Collect cores 1, 2, 3 and reach E; use keys a and b and relay switches T. The Copy agent prompt button provides the complete map in text.</desc>';
+      for(let x=0;x<13;x++) svg+='<text x="'+(axis+(x+.5)*cell)+'" y="14" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">'+x+'</text>';
+      for(let y=0;y<rows.length;y++) {
+        svg+='<text x="10" y="'+(axis+(y+.5)*cell+4)+'" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">'+y+'</text>';
+        for(let x=0;x<13;x++) {
+          const tile=rows[y][x], xx=axis+x*cell+1, yy=axis+y*cell+1, size=cell-2;
+          let fill=tile==='#'?'var(--muted)':'color-mix(in srgb, var(--foreground) 3%, transparent)';
+          let label=tile==='#'||tile==='.'?'':tile, dashed=false, open=false;
+          if('aA'.includes(tile)) {fill='color-mix(in srgb, var(--viz-series-2) 23%, transparent)';open=!!(current.keys&1);if(tile==='a'&&open)label='';}
+          if('bB'.includes(tile)) {fill='color-mix(in srgb, var(--viz-series-3) 23%, transparent)';open=!!(current.keys&2);if(tile==='b'&&open)label='';}
+          if('XYT'.includes(tile)) {fill='color-mix(in srgb, var(--viz-series-4) 23%, transparent)';open=tile==='X'?!!current.relay:tile==='Y'?!current.relay:false;}
+          if(/[123]/.test(tile)) {fill='color-mix(in srgb, var(--viz-series-5) 22%, transparent)';if(current.cores&(1<<(Number(tile)-1)))label='';}
+          if(tile==='E') {open=current.cores===7;fill=open?'color-mix(in srgb, var(--viz-series-1) 25%, transparent)':'var(--muted)';}
+          if('ABXY'.includes(tile)) dashed=open;
+          svg+='<g><title>'+escapeText(tileDescription(tile,current,x,y))+'</title><rect x="'+xx+'" y="'+yy+'" width="'+size+'" height="'+size+'" rx="'+Math.min(5,cell*.1)+'" fill="'+fill+'"';
+          if('ABXY'.includes(tile)) svg+=' stroke="var(--foreground)" stroke-opacity="'+(open?'.25':'.65')+'" stroke-width="1"'+(dashed?' stroke-dasharray="3 3"':'');
+          svg+='/>';
+          if(tile==='#') svg+='<path d="M '+(xx+size*.25)+' '+(yy+size*.5)+' h '+(size*.5)+'" stroke="var(--border)" stroke-width="1"/>';
+          if(label) svg+='<text x="'+(xx+size/2)+'" y="'+(yy+size/2)+'" dy=".35em" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="500" font-size="'+labelSize+'" fill="var(--foreground)" opacity="'+(open&&'ABXY'.includes(tile)?'.55':'1')+'">'+label+'</text>';
+          svg+='</g>';
+        }
+      }
+      if(trail.length>1) svg+='<polyline points="'+trail.map(s=>(axis+(s.x+.5)*cell)+','+(axis+(s.y+.5)*cell)).join(' ')+'" fill="none" stroke="var(--viz-series-1)" stroke-opacity=".38" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/>';
+      const px=axis+(current.x+.5)*cell,py=axis+(current.y+.5)*cell;
+      svg+='<circle cx="'+px+'" cy="'+py+'" r="'+(cell*.37)+'" fill="var(--primary)"/><text x="'+px+'" y="'+py+'" dy=".35em" text-anchor="middle" fill="var(--primary-foreground)" font-size="'+labelSize+'" font-weight="500">Z</text></svg>';
+      el('board').innerHTML=svg;
+      el('moves').textContent=current.moves+' / '+LIMIT;
+      el('keys').textContent=keyNames(current);
+      el('cores').textContent=popcount(current.cores)+' / 3';
+      el('relay').textContent=current.relay?'ON':'OFF';
+      root.querySelectorAll('[data-move]').forEach(b=>b.disabled=replayActive||won(current)||current.moves>=LIMIT);
+    }
+    function stopReplay() {if(timer) clearTimeout(timer);timer=null;replayActive=false;isPaused=false;el('pause').disabled=true;el('pause').textContent='Pause';}
+    function resetBoard() {stopReplay();current=initial();trail=[current];setStatus('New attempt. Collect all three cores, then enter E.');draw();}
+    function describe(result) {
+      if(result.error) return 'Blocked at move '+result.error.index+' ('+result.error.move+') from '+coord(result.state)+': '+result.error.reason;
+      if(result.success) return 'Verified: all three cores collected and exit reached in '+result.state.moves+' moves.';
+      return 'Route is legal but incomplete: stopped at '+coord(result.state)+' with '+popcount(result.state.cores)+'/3 cores. '+(LIMIT-result.state.moves)+' moves remain.';
+    }
+    function makeFeedback(result) {
+      return 'Relay Vault v1 checker feedback for your route '+result.moves.join('')+': '+describe(result)+' Last valid state: position '+coord(result.state)+', keys '+keyNames(result.state)+', cores '+coreNames(result.state)+', relay '+(result.state.relay?'ON':'OFF')+', moves '+result.state.moves+'. '+(result.success?'This route passed the deterministic checker. Summarize one concise strategy lesson for puzzle_lessons.md; ask before saving. This is saved experience, not model-weight training.':'Revise your route and return only JSON {"moves":"UDLR..."}. Provide a COMPLETE replacement from the original start S, not a continuation. Keep all original rules.')+' '+prompt;
+    }
+    async function copy(text) {
+      el('transfer').value=text;
+      try {if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable'); await navigator.clipboard.writeText(text);setStatus('Copied. Paste at Agent Z’s “You:” prompt.');}
+      catch {el('transfer-details').open=true;el('transfer').focus();el('transfer').select();setStatus('Text selected below. Press Command+C on Mac to copy.');}
+    }
+    function manual(direction) {
+      if(replayActive)return;
+      const result=step(current,direction);
+      if(!result.ok){setStatus(result.reason+' Position stays '+coord(current)+'.');return;}
+      current=result.state;trail.push(current);setStatus(result.event);draw();
+    }
+    el('reset').addEventListener('click',resetBoard);
+    root.querySelectorAll('[data-move]').forEach(b=>b.addEventListener('click',()=>manual(b.dataset.move)));
+    root.addEventListener('keydown',e=>{
+      if(e.target.matches('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;
+      const d={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R',w:'U',s:'D',a:'L',d:'R'}[e.key];
+      if(d){e.preventDefault();manual(d);}
+    });
+    el('copy-prompt').addEventListener('click',()=>copy(prompt));
+    el('copy-feedback').addEventListener('click',()=>copy(feedback));
+    el('route').addEventListener('input',()=>{source='Agent / user';});
+    el('check').addEventListener('click',()=>{
+      stopReplay();
+      try {
+        const moves=parseRoute(el('route').value);checked=evaluate(moves);checkedSource=source;
+        current=checked.state;trail=checked.states;
+        feedback=makeFeedback(checked);
+        el('copy-feedback').disabled=false;el('replay').disabled=checked.states.length<2;
+        el('check-result').textContent=checkedSource+' · '+describe(checked);
+        el('check-result').classList.toggle('text-destructive',!!checked.error);
+        setStatus(describe(checked));draw();
+      } catch(error) {
+        checked=null;feedback='';el('copy-feedback').disabled=true;el('replay').disabled=true;
+        el('check-result').textContent=error.message;el('check-result').classList.add('text-destructive');draw();
+      }
+    });
+    function frame() {
+      if(!replayActive||isPaused)return;
+      if(replayIndex>=checked.states.length) {stopReplay();setStatus(describe(checked));draw();return;}
+      current=checked.states[replayIndex];trail=checked.states.slice(0,replayIndex+1);replayIndex++;
+      setStatus('Replaying '+checkedSource.toLowerCase()+' route · move '+current.moves+'/'+(checked.states.length-1));draw();
+      timer=setTimeout(frame,100);
+    }
+    el('replay').addEventListener('click',()=>{
+      if(!checked)return;stopReplay();
+      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){current=checked.state;trail=checked.states;draw();setStatus(describe(checked));return;}
+      replayIndex=0;replayActive=true;el('pause').disabled=false;frame();
+    });
+    el('pause').addEventListener('click',()=>{
+      if(!replayActive)return;isPaused=!isPaused;el('pause').textContent=isPaused?'Resume':'Pause';
+      if(isPaused){clearTimeout(timer);timer=null;setStatus('Replay paused at move '+current.moves+'.');}
+      else frame();
+    });
+    el('reference').addEventListener('click',()=>{
+      const route=solve();
+      if(!route){el('reference-result').textContent='No reference route found.';return;}
+      el('route').value=route.join('');source='Reference solver';
+      el('reference-result').textContent='Shortest valid route: '+route.length+' moves. Loaded above; use Check route, then Replay.';
+    });
+    el('transfer').value=prompt;
+    const observer=new ResizeObserver(draw);observer.observe(el('board'));
+    draw();
+    // Read-only hooks for deterministic offline verification. No network or model calls.
+    root.puzzle = Object.freeze({rows,initial,step,parseRoute,evaluate,solve,prompt,limit:LIMIT});
+  })();
+  </script>
+</div>
+
+<footer>Runs locally in your browser. No model is connected to this page. Paste Agent Z’s proposed route to verify it; copying feedback lets the agent revise its answer.</footer></main></body></html>
